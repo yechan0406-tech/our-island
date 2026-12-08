@@ -1,18 +1,10 @@
 'use strict';
 /* =========================================================
-   우리의 섬 — 찬이 & 형이
-   설정은 여기서 바꾸면 돼요 (이름, 날짜, 편지 내용)
+   🏝️ 섬 게임 엔진 — 버전별 설정은 variants/<id>/config.js 에 있어요.
+   빌드할 때 window.ISLAND_CONFIG 로 주입됩니다 (node build.js <id>).
    ========================================================= */
-const CONFIG = {
-  players: {
-    dog: { name: '찬이', animal: '강아지', emoji: '🐶' },
-    cat: { name: '형이', animal: '고양이', emoji: '🐱' },
-  },
-  anniversary: '2026-11-19',               // 사귄 날 (이 날이 1일)
-  birthdays: { dog: [4, 6], cat: [8, 2] },  // [월, 일]
-  letter: { to: 'cat', from: 'dog', text: '예형아 사랑해 ♥' },
-  room: 'yy-ourisland-1119',                // 둘만의 방 이름 (바꾸면 새 섬)
-};
+const CONFIG = window.ISLAND_CONFIG;
+if (!CONFIG) throw new Error('ISLAND_CONFIG 없음 — node build.js <variant> 로 빌드하세요');
 
 /* ---------- utils ---------- */
 const params = new URLSearchParams(location.search);
@@ -26,8 +18,8 @@ const subj = (n) => n + (hasBatchim(n) ? '이가' : '가');     // 예찬이가
 const nick = (n) => n + (hasBatchim(n) ? '이' : '');         // 예형이
 function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const store = {
-  get(k, d) { try { const v = localStorage.getItem('ourisland.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('ourisland.' + k, JSON.stringify(v)); } catch {} },
+  get(k, d) { try { const v = localStorage.getItem(CONFIG.storageKey + '.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(CONFIG.storageKey + '.' + k, JSON.stringify(v)); } catch {} },
 };
 
 /* ---------- date & events ---------- */
@@ -478,11 +470,11 @@ for (const d of [40, 135, 205, 255, -70]) rockPair(d); // look-alike rock pairs
 
 /* ---------- hint notes (보물찾기 쪽지) ---------- */
 const HINTS = [
-  { pos: mailboxPos.clone(), text: '물 위에 동그란 잎사귀가\n떠 있는 곳에\n다음 쪽지를 놓아뒀어 🍃' },
-  { pos: new THREE.Vector3(POND.x + 2.9, 0.08, POND.z - 2.7), text: '바다 쪽으로 길게 뻗은\n나무 길 끝,\n벤치 옆을 살펴봐 ⚓' },
-  { pos: new THREE.Vector3(-71.4, 0.17, PIER.z - 0.85), text: '뾰족뾰족 초록 나무들이\n빽빽한 숲 한가운데,\n버섯이 자라는\n나무 그루터기를 찾아봐 🍄' },
-  { pos: new THREE.Vector3(STUMP.x + 0.2, 0.62, STUMP.z - 0.1), text: '분홍 꽃이 가득한 숲 속에\n섬에서 제일 오래된\n커다란 나무가 있어.\n그 나무 밑동을 찾아봐 🌸' },
-  { pos: new THREE.Vector3(GIANT.x - 1.9, 0.05, GIANT.z - 1.3), text: '하얀 등대에서\n해변을 따라 걷다 보면\n커다란 바위 두 개가\n나란히 있어.\n그 사이에 반짝이는 게\n숨어 있어 ✨' },
+  { pos: mailboxPos.clone(), text: CONFIG.hints[0] },
+  { pos: new THREE.Vector3(POND.x + 2.9, 0.08, POND.z - 2.7), text: CONFIG.hints[1] },
+  { pos: new THREE.Vector3(-71.4, 0.17, PIER.z - 0.85), text: CONFIG.hints[2] },
+  { pos: new THREE.Vector3(STUMP.x + 0.2, 0.62, STUMP.z - 0.1), text: CONFIG.hints[3] },
+  { pos: new THREE.Vector3(GIANT.x - 1.9, 0.05, GIANT.z - 1.3), text: CONFIG.hints[4] },
 ];
 if (params.get('reset')) { store.set('hints', 0); store.set('letterFound', false); }
 let hintProgress = clamp(store.get('hints', 0) | 0, 0, HINTS.length);
@@ -838,7 +830,7 @@ function openLetter() {
     if (!store.get('letterFound', false)) { store.set('letterFound', true); send({ t: 'letter' }); }
     for (let i = 0; i < 14; i++) setTimeout(() => spawnHeart(me.pos, 0.6), i * 90);
   } else {
-    paper.innerHTML = `<div class="secret">🤫 이건 ${nick(to)}를 위한 편지예요.<br>${nick(to)}가 찾을 때까지 비밀!<small>(편지 내용은 CONFIG.letter에서 바꿀 수 있어요)</small></div><button id="lc">알겠어요</button><button class="ghost" id="lp">살짝 미리보기</button>`;
+    paper.innerHTML = `<div class="secret">🤫 이건 ${nick(to)}를 위한 편지예요.<br>${nick(to)}가 찾을 때까지 비밀!</div><button id="lc">알겠어요</button><button class="ghost" id="lp">살짝 미리보기</button>`;
     paper.querySelector('#lc').onclick = closeLetter; paper.querySelector('#lp').onclick = showLetter;
   }
   $('#letter').classList.remove('hidden'); modalOpen = true;
@@ -873,7 +865,7 @@ function takePhoto() {
   const url = renderer.domElement.toDataURL('image/png');
   me.a.tag.visible = true; if (partner.a) partner.a.tag.visible = true;
   const a = document.createElement('a'); const d = new Date();
-  a.href = url; a.download = `우리의섬_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}_${d.getHours()}${d.getMinutes()}.png`; a.click();
+  a.href = url; a.download = `${CONFIG.fileName}_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}_${d.getHours()}${d.getMinutes()}.png`; a.click();
   toast('📸 찰칵! 사진을 저장했어요');
 }
 $('#photoBtn').addEventListener('click', takePhoto);
@@ -919,7 +911,7 @@ function saveRec() {
   if (!blob.size) return;
   const d = new Date(), pad = (n) => String(n).padStart(2, '0');
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = `우리의섬_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.webm`;
+  a.download = `${CONFIG.fileName}_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.webm`;
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 15000);
 }
 function toggleRec() { if (recorder) stopRec(); else startRec(); }
@@ -1274,6 +1266,14 @@ function loop() {
 /* =========================================================
    title / start
    ========================================================= */
+/* ---------- 타이틀 화면 (설정값으로 채우기) ---------- */
+document.title = CONFIG.title;
+$('#title h1').textContent = '🏝️ ' + CONFIG.title;
+$('#title .sub').textContent = CONFIG.subtitle;
+for (const k of ['dog', 'cat']) {
+  const b = document.querySelector(`.char[data-who=${k}]`), P = CONFIG.players[k];
+  b.querySelector('.emoji').textContent = P.emoji; b.querySelector('.nm').textContent = P.name; b.querySelector('.an').textContent = P.animal;
+}
 let chosen = store.get('kind', null);
 const goBtn = $('#goBtn');
 function pick(k) {

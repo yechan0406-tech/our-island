@@ -1,32 +1,47 @@
-# 🏝️ 우리의 섬 (예찬 & 예형)
+# 🏝️ 섬 게임 — 커플용 3D 브라우저 게임
 
-브라우저에서 바로 하는 둘만의 3D 섬 게임이에요. 파일 하나(`dist/index.html`)로 돌아가요.
+둘이 같은 링크로 들어와 섬을 걷고, 목소리로 얘기하고, 손잡고, 벤치·소파·침대에서 쉬고, 쪽지를 따라 숨겨진 편지를 찾는 게임.
+브라우저 하나로 돌아가는 HTML 파일 한 개. PC·폰 모두 지원.
 
-## 하는 법
-1. 둘 다 같은 주소(또는 같은 파일)를 크롬/사파리로 열기
-2. 각자 캐릭터 고르기 (예찬 🐶 / 예형 🐱) → "섬에 가기"
-3. 먼저 들어온 사람이 섬을 열고, 다음 사람은 자동으로 놀러 와요
-4. 마이크를 허용하면 게임 안에서 바로 목소리로 대화돼요
+**버전(variant)** 마다 이름·날짜·편지·쪽지를 바꿔 여러 커플용으로 만들 수 있어요.
 
+| 버전 | 주소 |
+|---|---|
+| `our-island` (찬이 🐶 & 형이 🐱, 원본) | https://yechan0406-tech.github.io/our-island/ |
+| 그 외 | `https://yechan0406-tech.github.io/our-island/v/<id>/` |
+
+## 새 버전 만들기 (요약)
+```bash
+npm install
+npm run new -- <id>            # variants/<id>/config.js 생성 → ✏️ 채우기
+npm run build -- <id>
+npm test -- <id>
+npm run publish -- <id>        # v/<id>/index.html 로 복사 → 커밋 & 푸시
+```
+자세히: [docs/NEW_VARIANT.md](docs/NEW_VARIANT.md) · 의뢰 질문지: [docs/INTAKE.md](docs/INTAKE.md) · 코드 수정 레시피: [docs/RECIPES.md](docs/RECIPES.md) · 코드 지도: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Claude 작업 지침: [CLAUDE.md](CLAUDE.md)
+
+## 폴더
+```
+src/            게임 엔진 (game.js) + 화면 틀 (index.html)
+variants/       버전별 설정 (_template = 새 버전 틀)
+docs/           문서
+scripts/        new-variant.js
+tests/          smoke.js (Playwright 자동 점검)
+build.js        한 파일 HTML 빌드
+index.html, v/  GitHub Pages 배포 파일 (publish 로 생성, 직접 수정 X)
+```
+
+## 조작
 | 조작 | PC | 모바일 |
 |---|---|---|
 | 이동 / 달리기 | WASD·방향키 / Shift | 왼쪽 조이스틱 (끝까지 밀면 달리기) |
-| 손잡기·앉기·편지 | E 또는 Space | 분홍 버튼 |
+| 손잡기·앉기·눕기·쪽지·편지 | E 또는 Space | 분홍 버튼 |
 | 감정표현 | 1~4 | 이모지 버튼 |
-| 마이크 / 사진 | M / P | 🎙️ / 📷 |
-| 녹화 (영상+목소리) | R | ⏺️ |
+| 마이크 / 사진 / 녹화 | M / P / R | 🎙️ / 📷 / ⏺️ |
 | 침대에서 뒤척이기 | A / D | 조이스틱 좌우 |
 | 카메라 | 드래그 회전, 휠 줌 | 화면 드래그 |
 
-## 우리 집
-집 문으로 들어가면 벽이 낮아지면서 안이 보여요. 침대(둘이 눕기, 뒤척이기), 소파(같이 불멍), 벽난로(장작 넣기), 부엌, 책장, 식탁이 있어요.
-
-## 바꾸고 싶을 때
-`src/game.js` 맨 위 `CONFIG`에서 이름, 사귄 날, 생일, 편지 내용을 바꾸고 `node build.js` 실행.
-
-## 이벤트 미리보기 (주소 뒤에 붙이기)
-- `?date=2027-08-02` → 예형 생일
-- `?date=2027-04-06` → 예찬 생일
-- `?date=2027-02-26` → 100일 (불꽃놀이)
-- `?date=2027-11-19` → 1주년
-- `?hour=18` → 노을, `?hour=22` → 밤
+## 미리보기용 주소 옵션
+- `?reset=1` 쪽지/편지 진행도 초기화 (같이 하기 전에 한 번)
+- `?date=2027-02-26` 그 날짜로 (100일·주년·생일 이벤트 확인)
+- `?hour=18` 노을, `?hour=22` 밤

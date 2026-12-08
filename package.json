@@ -1,10 +1,14 @@
 {
-  "name": "couple-island",
+  "name": "island-game",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "커플용 3D 섬 게임 엔진 + 버전(variant)별 설정",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "node build.js",
+    "new": "node scripts/new-variant.js",
+    "test": "node tests/smoke.js",
+    "publish": "node build.js --publish",
+    "serve": "npx http-server dist -p 8080 -a 127.0.0.1 -c-1",
+    "peer": "node peerserver.js"
   },
   "keywords": [],
   "author": "",
