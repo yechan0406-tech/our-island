@@ -20,6 +20,7 @@
 | interactions | `currentAction()` ← **상호작용의 단일 진입점**, `sitDown`, `lieDown`, `toss`, `addLog`, `requestHold` | 우선순위대로 하나만 반환 → E/버튼 |
 | letter | `openLetter`, `openHint`, `openHintList` | 편지/쪽지 모달 |
 | emotes / photo / recording | `takePhoto`, `startRec`… | 녹화는 양쪽에 표시됨 (지우지 말 것) |
+| shorts mode | `shorts`, `toggleShorts`, `shortsCamera`, `comp`/`drawComposite` | 9:16 렌더(1080×1920), 카메라 프리셋, 녹화용 2D 합성(게임 + 편지 카드 + 알림). 쇼츠 녹화는 `comp` 를 찍음 |
 | voice | `localStream`, `toggleMic` | 마이크, 말할 때 말풍선 |
 | networking | `ROOM`, `HOST_ID`, `startNet`, `onData`, `send`, `netTick` | PeerJS. 고정 호스트 ID 를 먼저 잡는 쪽이 호스트, 실패하면 게스트 |
 | game loop | `loop`, `moveMe`, `tryMove`, 카메라 | 매 프레임 |

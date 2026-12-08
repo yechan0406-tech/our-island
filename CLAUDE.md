@@ -36,4 +36,5 @@ node build.js --all        # 모든 variant 빌드 (room/storageKey 중복 검�
 - 상호작용 우선순위는 `currentAction()` 한 곳에서 결정. 새 상호작용은 여기에 추가.
 - 네트워크 메시지는 `send({t:...})` / `onData` 의 `switch(m.t)`. 상태는 15Hz `s` 패킷.
 - 디버그: `window.__game` (me, partner, HINTS, letterSpot, houseLocal, tryMove …). 테스트는 이걸로 순간이동시킨다.
+- 쇼츠 촬영 모드(`V`, `?shorts=1`): 렌더 1080×1920 고정, 녹화는 2D 합성 캔버스 `comp`. 새 HTML 오버레이를 만들면 영상에 안 찍히니 `drawComposite()` 에도 그려야 한다.
 - URL: `?reset=1` 진행도 초기화, `?date=YYYY-MM-DD`, `?hour=0-23`, `?room=` 방 덮어쓰기, `?peer=host:port` 로컬 피어 서버.

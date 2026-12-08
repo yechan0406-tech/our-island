@@ -93,6 +93,22 @@ body.touch #joy{display:block}
 .secret{text-align:center;font-size:20px;line-height:1.6;color:var(--ink);font-family:'Jua',sans-serif}
 .secret small{display:block;color:var(--ink-soft);font-size:14px;margin-top:8px}
 .ghost{background:none!important;color:var(--ink-soft)!important;text-decoration:underline;font-size:14px!important;margin-top:6px!important;padding:4px!important}
+/* ---------- shorts (9:16) ---------- */
+body.shorts{background:#141018}
+body.shorts canvas#game{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);aspect-ratio:9/16;height:min(100vh,177.78vw);width:auto}
+body.shorts #hud > *:not(#shortsBar):not(#recDot):not(#toast):not(#joy):not(#actions){display:none!important}
+body.shorts #actions .row{display:none}
+body:not(.touch).shorts #actions{display:none}
+body.shorts #toast{top:22%}
+#shortsBar{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:none;gap:6px;align-items:center;transition:opacity .5s}
+body.shorts #shortsBar{display:flex}
+#shortsBar.fade{opacity:0}
+#shortsBar:hover{opacity:1}
+#shortsBar button{background:var(--card);box-shadow:var(--shadow);border-radius:999px;padding:8px 12px;font-size:15px}
+#shortsBar button.on{background:#e23b3b;color:#fff}
+#shortsHelp{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:13px;color:#f3e7ff;white-space:nowrap;display:none;transition:opacity .5s}
+body.shorts:not(.touch) #shortsHelp{display:block}
+#shortsHelp.fade{opacity:0}
 </style>
 </head>
 <body>
@@ -111,8 +127,15 @@ body.touch #joy{display:block}
   <div id="keys" class="pill">
     이동 WASD·방향키 · 달리기 Shift<br>
     상호작용 E·Space · 감정표현 1~4<br>
-    마이크 M · 사진 P · 드래그 회전 · 휠 줌
+    마이크 M · 사진 P · 녹화 R · 쇼츠 V · 드래그 회전 · 휠 줌
   </div>
+  <div id="shortsBar">
+    <button id="sCam" title="카메라 바꾸기 (C)">🎥 따라가기</button>
+    <button id="sTag" title="이름표 (N)">🏷️</button>
+    <button id="sRec" title="녹화 (R)">⏺️</button>
+    <button id="sExit" title="나가기 (V)">✕</button>
+  </div>
+  <div id="shortsHelp">C 카메라 · N 이름표 · R 녹화 · V 나가기 · 드래그 회전 · 휠 줌</div>
   <div id="joy"><div id="knob"></div></div>
   <div id="actions">
     <div class="row">
@@ -122,6 +145,7 @@ body.touch #joy{display:block}
       <button class="ib" data-emote="3" title="졸려 (4)">😴</button>
     </div>
     <div class="row" style="align-items:center">
+      <button class="ib" id="shortsBtn" title="쇼츠 촬영 모드 (V)">🎬</button>
       <button class="ib" id="recBtn" title="녹화 (R)">⏺️</button>
       <button class="ib" id="photoBtn" title="사진 (P)">📷</button>
       <button class="ib" id="micBtn" title="마이크 (M)">🎙️</button>
@@ -246,7 +270,13 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 600);
-function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+let shorts = false;                                     // 쇼츠 촬영 모드 (9:16 세로)
+const SHORTS_H = params.get('shorts') === '720' ? 1280 : 1920, SHORTS_W = SHORTS_H * 9 / 16;
+function resize() {
+  if (shorts) { renderer.setPixelRatio(1); renderer.setSize(SHORTS_W, SHORTS_H, false); camera.aspect = 9 / 16; }
+  else { renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; }
+  camera.updateProjectionMatrix();
+}
 addEventListener('resize', resize); resize();
 
 const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, flatShading: true, ...extra });
@@ -903,6 +933,9 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyM') toggleMic();
   if (e.code === 'KeyP') takePhoto();
   if (e.code === 'KeyR') toggleRec();
+  if (e.code === 'KeyV') toggleShorts();
+  if (shorts && e.code === 'KeyC') cycleShortsCam();
+  if (shorts && e.code === 'KeyN') toggleTags();
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -1054,7 +1087,7 @@ function takePhoto() {
   me.a.tag.visible = false; if (partner.a) partner.a.tag.visible = false;
   renderer.render(scene, camera);
   const url = renderer.domElement.toDataURL('image/png');
-  me.a.tag.visible = true; if (partner.a) partner.a.tag.visible = true;
+  me.a.tag.visible = tagsOn; if (partner.a) partner.a.tag.visible = tagsOn;
   const a = document.createElement('a'); const d = new Date();
   a.href = url; a.download = `${CONFIG.fileName}_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}_${d.getHours()}${d.getMinutes()}.png`; a.click();
   toast('📸 찰칵! 사진을 저장했어요');
@@ -1070,13 +1103,13 @@ function updateRecUI() {
   if (recOn) { dot.textContent = '녹화 중'; dot.classList.remove('hidden', 'partner'); }
   else if (partnerRec) { dot.textContent = '함께 녹화 중'; dot.classList.remove('hidden'); dot.classList.add('partner'); }
   else dot.classList.add('hidden');
-  $('#recBtn').classList.toggle('on', recOn);
+  recBtnsOn();
 }
 function startRec() {
   if (recorder || !recSupported()) { if (!recSupported()) toast('이 브라우저에서는 녹화를 지원하지 않아요'); return; }
   try {
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-    const vstream = canvas.captureStream(30);
+    const vstream = (shorts ? comp : canvas).captureStream(30);
     const tracks = [...vstream.getVideoTracks()];
     if (audioCtx) {
       const dest = audioCtx.createMediaStreamDestination();
@@ -1106,7 +1139,98 @@ function saveRec() {
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 15000);
 }
 function toggleRec() { if (recorder) stopRec(); else startRec(); }
+function recBtnsOn() { $('#recBtn').classList.toggle('on', recOn); $('#sRec').classList.toggle('on', recOn); }
 $('#recBtn').addEventListener('click', toggleRec);
+/* ---------- shorts mode (쇼츠 촬영: 9:16, UI 숨김, 시네마틱 카메라) ----------
+   녹화는 comp(2D 캔버스)에 게임 화면 + 편지/쪽지 카드 + 알림 문구를 합쳐서 찍어요. */
+const comp = document.createElement('canvas'); comp.width = SHORTS_W; comp.height = SHORTS_H;
+const cctx = comp.getContext('2d');
+const SHORTS_CAMS = [['follow', '따라가기'], ['orbit', '빙글빙글'], ['face', '얼굴 클로즈업'], ['sky', '하늘에서']];
+let shortsCam = 0, shortsOrbit = 0, faceYaw = null, tagsOn = true, barTimer = 0;
+function toggleShorts(on = !shorts) {
+  if (!me.a) return;
+  if (recorder) stopRec();                     // 화면 비율이 바뀌면 녹화는 새로 시작
+  shorts = on; document.body.classList.toggle('shorts', on); resize();
+  $('#shortsBtn').classList.toggle('on', on);
+  if (on) { showBar(); toast('🎬 쇼츠 촬영 모드 · ⏺️ 녹화하면 세로 영상으로 저장돼요', 2600); }
+  else { faceYaw = null; if (!tagsOn) toggleTags(); }
+}
+function cycleShortsCam() { shortsCam = (shortsCam + 1) % SHORTS_CAMS.length; faceYaw = null; shortsOrbit = camYaw; $('#sCam').textContent = '🎥 ' + SHORTS_CAMS[shortsCam][1]; showBar(); }
+function toggleTags() {
+  tagsOn = !tagsOn; me.a.tag.visible = tagsOn; if (partner.a) partner.a.tag.visible = tagsOn;
+  $('#sTag').style.opacity = tagsOn ? 1 : 0.5; if (shorts) toast(tagsOn ? '🏷️ 이름표 보이기' : '🏷️ 이름표 숨기기', 1200);
+}
+function showBar() { $('#shortsBar').classList.remove('fade'); $('#shortsHelp').classList.remove('fade'); clearTimeout(barTimer); barTimer = setTimeout(() => { $('#shortsBar').classList.add('fade'); $('#shortsHelp').classList.add('fade'); }, 2500); }
+addEventListener('pointermove', () => { if (shorts) showBar(); });
+$('#shortsBtn').addEventListener('click', () => toggleShorts());
+$('#sCam').addEventListener('click', cycleShortsCam);
+$('#sTag').addEventListener('click', toggleTags);
+$('#sRec').addEventListener('click', toggleRec);
+$('#sExit').addEventListener('click', () => toggleShorts(false));
+
+// 쇼츠 카메라: follow 이외의 프리셋이면 [pos, look] 반환
+function shortsCamera(dt, inHouse) {
+  const kind = SHORTS_CAMS[shortsCam][0]; if (kind === 'follow') return null;
+  const near = partner.present && partner.a && partnerDist() < 5;
+  const focus = near ? me.pos.clone().lerp(partner.pos, 0.5) : me.pos.clone(); focus.y = me.lie ? me.pos.y : 0;
+  if (kind === 'orbit') {
+    shortsOrbit += dt * 0.22; const r = inHouse ? 5 : 6.5, h = inHouse ? 5.5 : 3.2;
+    return [focus.clone().add(new THREE.Vector3(Math.sin(shortsOrbit) * r, h, Math.cos(shortsOrbit) * r)), focus.clone().add(new THREE.Vector3(0, 1, 0))];
+  }
+  if (kind === 'sky') {
+    shortsOrbit += dt * 0.05;
+    return [focus.clone().add(new THREE.Vector3(Math.sin(shortsOrbit) * 17, 12, Math.cos(shortsOrbit) * 17)), focus.clone().add(new THREE.Vector3(0, 1.5, 0))];
+  }
+  // face: 캐릭터 정면에서 클로즈업
+  if (me.lie) return [focus.clone().add(new THREE.Vector3(Math.sin(HOUSE.ry) * 1.2, 3.4, Math.cos(HOUSE.ry) * 1.2)), focus.clone()];
+  let yaw = me.sit ? benches[me.sit[0]].ry : me.ry;
+  if (faceYaw === null) faceYaw = yaw;
+  let d = yaw - faceYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); faceYaw += d * Math.min(1, dt * 1.5);
+  const fwd = new THREE.Vector3(Math.sin(faceYaw), 0, Math.cos(faceYaw));
+  const base = me.sit ? me.pos.clone().lerp(focus, near ? 1 : 0) : focus;
+  return [base.clone().addScaledVector(fwd, near ? 4.8 : 4.2).add(new THREE.Vector3(0, 1.7, 0)), base.clone().add(new THREE.Vector3(0, 0.85, 0))];
+}
+
+// 녹화용 합성: 게임 화면 + 배너 + 알림 + 편지/쪽지 카드
+function wrapLines(ctx, text, maxW) {
+  const out = [];
+  for (const para of text.split('\n')) {
+    let line = '';
+    for (const ch of para) { if (ctx.measureText(line + ch).width > maxW && line) { out.push(line); line = ch; } else line += ch; }
+    out.push(line);
+  }
+  return out;
+}
+function pill(ctx, text, cy, size, bg = 'rgba(255,250,243,0.94)', fg = '#4a3b35') {
+  ctx.font = `${size}px Jua, sans-serif`; const lines = wrapLines(ctx, text, SHORTS_W * 0.8), lh = size * 1.35;
+  const w = Math.min(SHORTS_W * 0.88, Math.max(...lines.map(l => ctx.measureText(l).width)) + size * 1.6), h = lines.length * lh + size * 0.9;
+  ctx.fillStyle = bg; roundRect(ctx, (SHORTS_W - w) / 2, cy - h / 2, w, h, Math.min(h / 2, size)); ctx.fill();
+  ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  lines.forEach((l, i) => ctx.fillText(l, SHORTS_W / 2, cy - h / 2 + size * 0.45 + lh * (i + 0.5)));
+}
+function drawPaper(ctx) {
+  const p = $('#paper'), S = SHORTS_W / 1080, W = 880 * S, x = (SHORTS_W - W) / 2;
+  const to = p.querySelector('.to')?.textContent || '', body = p.querySelector('.body')?.textContent || p.querySelector('.secret')?.firstChild?.textContent || '', from = p.querySelector('.from')?.textContent || '';
+  const hint = !!p.querySelector('.body.hint'), bsize = (hint ? 58 : 76) * S, blh = bsize * 1.25;
+  ctx.font = `700 ${bsize}px Gaegu, cursive`; const lines = wrapLines(ctx, body, W - 120 * S);
+  const H = 150 * S + lines.length * blh + (from ? 110 * S : 40 * S), y = (SHORTS_H - H) / 2;
+  ctx.fillStyle = 'rgba(74,59,53,0.35)'; ctx.fillRect(0, 0, SHORTS_W, SHORTS_H);
+  ctx.save(); ctx.translate(SHORTS_W / 2, SHORTS_H / 2); ctx.rotate(-0.026); ctx.translate(-SHORTS_W / 2, -SHORTS_H / 2);
+  ctx.shadowColor = 'rgba(74,59,53,0.3)'; ctx.shadowBlur = 40 * S; ctx.fillStyle = '#fffdf6'; roundRect(ctx, x, y, W, H, 26 * S); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.fillStyle = '#8a7468'; ctx.font = `${48 * S}px Gaegu, cursive`; ctx.fillText(to, x + 60 * S, y + 90 * S);
+  ctx.fillStyle = hint ? '#4a3b35' : '#d94f7a'; ctx.font = `700 ${bsize}px Gaegu, cursive`;
+  lines.forEach((l, i) => ctx.fillText(l, x + 60 * S, y + 150 * S + blh * (i + 0.8)));
+  if (from) { ctx.textAlign = 'right'; ctx.fillStyle = '#8a7468'; ctx.font = `${48 * S}px Gaegu, cursive`; ctx.fillText(from, x + W - 60 * S, y + H - 50 * S); }
+  ctx.restore();
+}
+function drawComposite() {
+  cctx.drawImage(canvas, 0, 0, SHORTS_W, SHORTS_H);
+  const S = SHORTS_W / 1080, bn = $('#banner');
+  if (!bn.classList.contains('hidden') && bn.textContent) pill(cctx, bn.textContent, 150 * S, 52 * S, 'rgba(255,225,215,0.95)');
+  if (modalOpen) drawPaper(cctx);
+  const tt = $('#toast'); if (tt.classList.contains('show') && tt.textContent && !/쇼츠 촬영 모드|이름표|녹화/.test(tt.textContent)) pill(cctx, tt.textContent, SHORTS_H * 0.22, 46 * S);
+}
+
 addEventListener('beforeunload', () => { if (recorder) try { recorder.stop(); } catch {} });
 $('#actBtn').addEventListener('click', () => { if (modalOpen) closeLetter(); else interact(); });
 
@@ -1404,8 +1528,10 @@ function loop() {
     wasInHouse = inHouse;
     if (camYawTo !== null) { let d = camYawTo - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); camYaw += d * Math.min(1, dt * 4); if (Math.abs(d) < 0.01) camYawTo = null; }
     wallsG.scale.y = lerp(wallsG.scale.y, inHouse ? 0.26 : 1, Math.min(1, dt * 6)); roofG.visible = wallsG.scale.y > 0.85;
-    if (inHouse) {
-      const off = new THREE.Vector3(Math.sin(camYaw) * 6.2, 9.5, Math.cos(camYaw) * 6.2).multiplyScalar(camZoom);
+    const sc = shorts ? shortsCamera(dt, inHouse) : null, zf = shorts ? 0.72 : 1;
+    if (sc) { [wantPos, wantLook] = sc; }
+    else if (inHouse) {
+      const off = new THREE.Vector3(Math.sin(camYaw) * 6.2, 9.5, Math.cos(camYaw) * 6.2).multiplyScalar(camZoom * zf);
       const focus = new THREE.Vector3(me.pos.x, 0, me.pos.z);
       if (me.holding && partner.present) focus.lerp(new THREE.Vector3(partner.pos.x, 0, partner.pos.z), 0.5);
       wantPos = focus.clone().add(off); wantLook = focus.clone().add(new THREE.Vector3(0, 0.6, 0));
@@ -1414,7 +1540,7 @@ function loop() {
       wantPos = c.clone().addScaledVector(b.f, -4.8).add(new THREE.Vector3(0, 2.6, 0));
       wantLook = c.clone().addScaledVector(b.f, 8).add(new THREE.Vector3(0, 1.2, 0));
     } else {
-      const off = new THREE.Vector3(Math.sin(camYaw) * 10.5, 8.5, Math.cos(camYaw) * 10.5).multiplyScalar(camZoom);
+      const off = new THREE.Vector3(Math.sin(camYaw) * 10.5, shorts ? 6 : 8.5, Math.cos(camYaw) * 10.5).multiplyScalar(camZoom * zf);
       const focus = me.holding && partner.present ? me.pos.clone().lerp(partner.pos, 0.5) : me.pos.clone();
       wantPos = focus.clone().add(off); wantLook = focus.clone().add(new THREE.Vector3(0, 1, 0));
     }
@@ -1450,7 +1576,9 @@ function loop() {
   updateFireworks(dt); updateHearts(dt);
   skyAcc += dt; if (skyAcc > 30) { skyAcc = 0; applySky(); }
 
+  if (me.a) { const tv = tagsOn && !(shorts && SHORTS_CAMS[shortsCam][0] === 'face'); me.a.tag.visible = tv; if (partner.a) partner.a.tag.visible = tv; }
   renderer.render(scene, camera);
+  if (shorts && recOn) drawComposite();
   requestAnimationFrame(loop);
 }
 
@@ -1474,7 +1602,7 @@ function pick(k) {
 const myNameFor = (k) => nick(CONFIG.players[k].name);
 document.querySelectorAll('.char').forEach(c => c.addEventListener('click', () => pick(c.dataset.who)));
 if (chosen) pick(chosen);
-if (window.__PREVIEW) { $('#soloBtn').classList.add('hidden'); $('#photoBtn').classList.add('hidden'); $('#recBtn').classList.add('hidden'); document.querySelector('.tiny').textContent = '미리보기 모드예요. 혼자 섬을 둘러볼 수 있어요. 둘이 같이 하기와 보이스는 index.html 파일로 열어야 돼요.'; }
+if (window.__PREVIEW) { $('#soloBtn').classList.add('hidden'); $('#photoBtn').classList.add('hidden'); $('#recBtn').classList.add('hidden'); $('#sRec').classList.add('hidden'); document.querySelector('.tiny').textContent = '미리보기 모드예요. 혼자 섬을 둘러볼 수 있어요. 둘이 같이 하기와 보이스는 index.html 파일로 열어야 돼요.'; }
 
 async function start(isSolo) {
   if (!chosen) return;
@@ -1485,6 +1613,7 @@ async function start(isSolo) {
   const n = dayCount(); $('#dday').textContent = n > 0 ? `💕 ${CONFIG.players.dog.name} ♥ ${CONFIG.players.cat.name} · ${n}일째` : `💕 D-${1 - n}`;
   setupCelebration(todaysEvents());
   refreshHints();
+  if (params.get('shorts')) toggleShorts(true);
   if (!store.get('letterFound', false)) setTimeout(() => toast(hintProgress ? `🗒️ 쪽지 ${hintProgress}/${HINTS.length}까지 찾았어요. 이어서 찾아봐요!` : '📮 집 앞 우편함에 쪽지가 꽂혀 있어요!', 4500), 1800);
   if (bdayWho) setTimeout(() => toast(`🎂 광장에 케이크가 있어요!`, 3500), 6500);
   if (isSolo) { setStatus('🏝️ 혼자 둘러보는 중'); $('#micBtn').classList.add('hidden'); }

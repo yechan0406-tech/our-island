@@ -93,6 +93,22 @@ body.touch #joy{display:block}
 .secret{text-align:center;font-size:20px;line-height:1.6;color:var(--ink);font-family:'Jua',sans-serif}
 .secret small{display:block;color:var(--ink-soft);font-size:14px;margin-top:8px}
 .ghost{background:none!important;color:var(--ink-soft)!important;text-decoration:underline;font-size:14px!important;margin-top:6px!important;padding:4px!important}
+/* ---------- shorts (9:16) ---------- */
+body.shorts{background:#141018}
+body.shorts canvas#game{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);aspect-ratio:9/16;height:min(100vh,177.78vw);width:auto}
+body.shorts #hud > *:not(#shortsBar):not(#recDot):not(#toast):not(#joy):not(#actions){display:none!important}
+body.shorts #actions .row{display:none}
+body:not(.touch).shorts #actions{display:none}
+body.shorts #toast{top:22%}
+#shortsBar{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:none;gap:6px;align-items:center;transition:opacity .5s}
+body.shorts #shortsBar{display:flex}
+#shortsBar.fade{opacity:0}
+#shortsBar:hover{opacity:1}
+#shortsBar button{background:var(--card);box-shadow:var(--shadow);border-radius:999px;padding:8px 12px;font-size:15px}
+#shortsBar button.on{background:#e23b3b;color:#fff}
+#shortsHelp{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:13px;color:#f3e7ff;white-space:nowrap;display:none;transition:opacity .5s}
+body.shorts:not(.touch) #shortsHelp{display:block}
+#shortsHelp.fade{opacity:0}
 </style>
 </head>
 <body>
@@ -111,8 +127,15 @@ body.touch #joy{display:block}
   <div id="keys" class="pill">
     이동 WASD·방향키 · 달리기 Shift<br>
     상호작용 E·Space · 감정표현 1~4<br>
-    마이크 M · 사진 P · 드래그 회전 · 휠 줌
+    마이크 M · 사진 P · 녹화 R · 쇼츠 V · 드래그 회전 · 휠 줌
   </div>
+  <div id="shortsBar">
+    <button id="sCam" title="카메라 바꾸기 (C)">🎥 따라가기</button>
+    <button id="sTag" title="이름표 (N)">🏷️</button>
+    <button id="sRec" title="녹화 (R)">⏺️</button>
+    <button id="sExit" title="나가기 (V)">✕</button>
+  </div>
+  <div id="shortsHelp">C 카메라 · N 이름표 · R 녹화 · V 나가기 · 드래그 회전 · 휠 줌</div>
   <div id="joy"><div id="knob"></div></div>
   <div id="actions">
     <div class="row">
@@ -122,6 +145,7 @@ body.touch #joy{display:block}
       <button class="ib" data-emote="3" title="졸려 (4)">😴</button>
     </div>
     <div class="row" style="align-items:center">
+      <button class="ib" id="shortsBtn" title="쇼츠 촬영 모드 (V)">🎬</button>
       <button class="ib" id="recBtn" title="녹화 (R)">⏺️</button>
       <button class="ib" id="photoBtn" title="사진 (P)">📷</button>
       <button class="ib" id="micBtn" title="마이크 (M)">🎙️</button>
